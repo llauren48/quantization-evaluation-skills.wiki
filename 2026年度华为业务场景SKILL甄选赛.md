@@ -15,7 +15,7 @@
 - [develop-autoeval](https://agent.huawei.com/ai/skills/develop-autoeval?publisherId=2130198000962162689&version=0.0.1)
 - [deploy-autoeval](https://agent.huawei.com/ai/skills/deploy-autoeval?publisherId=2130198000962162689&version=0.0.1)
 
-**现场演示**　给评委一份六题的文本问答测评需求，请他们先算出预期准确率，再用同一份样例核对平台报告。以下为演示设计及预期判据，正式运行记录待补充。
+**案例与演示**　第三节介绍 AISBench 数据集接入和 AutoEval 黄区全自动部署。第四节给出六题固定样例，供评委现场复核从测评协议到平台报告的完整流程。
 
 ## 二、业务背景
 
@@ -25,11 +25,23 @@
 
 ## 三、Skill产生价值
 
-**减少评分口径返工。** 在开发前写清分子、分母和异常样本的处理方式。数据集回归与平台报告共用样例，评审者能定位差异发生在答案抽取、单题判分还是汇总。CMATH 接入评审曾发现，数值解析失败可能与合法零值混淆。相关修改已把“非法预测配参考答案 0”纳入回归要求。[CMATH 评审反馈对应的提交](https://github.com/llauren48/LaurenSkills/commit/907f174)
+### 案例一　在 AISBench 接入 SimpleQA Verified，逐题复算裁判分数
 
-**让结论可以复核。** 需求与详设对齐、逐样本复算、发布包校验和任务回读分别有仓库材料可查。这些材料说明各环节采用的方法。整套作品在同一任务上的完成率、节省工时和用户反馈，待配对试验及实际使用记录补充。[需求与详设对齐](https://github.com/llauren48/LaurenSkills/commit/b58ea0f) · [逐样本验收方法](https://github.com/llauren48/LaurenSkills/blob/9cac432f67e0a118e8c421ca6b2b0b9c16087a32/skills/aisbench-dataset-onboarding/references/acceptance-method.md) · [平台升级与验收案例](https://github.com/llauren48/LaurenSkills/blob/9cac432f67e0a118e8c421ca6b2b0b9c16087a32/skills/deploy-autoeval/references/new-environment-upgrade.md)
+评测工程师要把英文事实问答基准 SimpleQA Verified 接入统一命令行。模型回答一道题后，还需要独立的裁判步骤将回答判为正确、错误或未作答。三种结果决定了两个不同的分母：总体准确率以全部题目为分母，已作答准确率只看作答题目。裁判如果返回无效标签，适配器记录异常并停止计算指标，避免发布一个看似有效的分数。
 
-**业务效果的测量方法**　让同一模型在相同仓库、输入与权限下，分别使用和不使用这套集合完成同一批接入任务。记录通过全部交付判据的任务数与总数、每次任务耗时、人工纠正评分口径的次数及工具调用成本。模型答题准确率用于核验报告计算；作品成效用任务交付结果衡量。
+围绕这项需求，PR #637 实现了数据加载、零样本问答配置、可配置的模型裁判和指标汇总。加载时保留题目的唯一标识；从生成回答到裁判输出，再到最终报告，都可以按标识逐题复核。
+
+![SimpleQA Verified 验证结果。10 题中 7 题正确、3 题错误，复算准确率为 0.70。](https://raw.githubusercontent.com/wiki/llauren48/LaurenSkills/images/quant-eval/simpleqa-verification.png)
+
+PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判，前 10 题全部完成，逐题复算与 CLI 汇总一致。后续版本加强了数据校验，重读全部 1,000 条数据，并用首轮保存的裁判输出回放，40 项相关单元测试通过。**0.70 的适用范围是这 10 题和这组模型配置**，全量模型评测与官方裁判运行仍待验证。截至 2026 年 12 月 9 日，该 PR 处于开放状态。[查看 AISBench PR #637 的改动](https://github.com/AISBench/benchmark/pull/637/changes)
+
+### 案例二　Agent 在黄区全自动部署 AutoEval
+
+测评平台要交给黄区使用时，维护者关心两件事：指定版本能否在目标环境运行，以及如何核对部署结果。团队在这个场景中使用 `deploy-autoeval`，由 Agent 全自动部署 AutoEval。维护者给出目标环境和发布版本，Skill 将环境核对、发布物校验、服务启动和运行检查组织为可执行步骤。
+
+![黄区部署流程示意。Agent 依次核对环境、校验发布包、部署服务并检查实际运行版本。](https://raw.githubusercontent.com/wiki/llauren48/LaurenSkills/images/quant-eval/yellow-zone-deployment.png)
+
+这张图说明部署方法。以版本核对为例，部署前要检查镜像架构和包摘要，部署后要从实际运行的服务读回版本。后续验收测评能力时，还可以选一条任务，从 Worker 接单跟到样本明细和报告。黄区案例体现的是 Agent 对部署工作的自动化；部署用时、人工节省量和本次任务日志尚待补充。
 
 ## 四、Skill构建思路
 
@@ -37,10 +49,10 @@
 
 | 业务环节 | 使用的 Skill | 交给下一环节的产物 | 接收时核对什么 |
 | --- | --- | --- | --- |
-| 确定测评口径 | [detailed-design](https://github.com/llauren48/LaurenSkills/tree/9cac432f67e0a118e8c421ca6b2b0b9c16087a32/skills/detailed-design) | 经需求方确认的协议与验收用例 | 数据版本、样本范围、计分分母、异常处理和预期结果都有明确定义 |
-| 接入数据与判分 | [aisbench-dataset-onboarding](https://github.com/llauren48/LaurenSkills/tree/9cac432f67e0a118e8c421ca6b2b0b9c16087a32/skills/aisbench-dataset-onboarding) | 已注册的数据集配置、判分实现及固定输入的逐样本结果 | 样本 ID 齐全，合法零值与解析失败有独立用例，按明细复算得到预期值 |
-| 适配任务与报告 | [develop-autoeval](https://github.com/llauren48/LaurenSkills/tree/9cac432f67e0a118e8c421ca6b2b0b9c16087a32/skills/develop-autoeval) | 固定提交的任务或报告改动、测试记录；已有能力满足时提供验证记录 | 平台采用同一协议，缺测、零分和重试在样本明细与汇总中遵循同一规则 |
-| 部署并验收 | [deploy-autoeval](https://github.com/llauren48/LaurenSkills/tree/9cac432f67e0a118e8c421ca6b2b0b9c16087a32/skills/deploy-autoeval) | 运行版本、任务标识、样本明细及报告 | 从用户入口找到本次任务，核对运行版本，按任务标识回读同一批样本和报告 |
+| 确定测评口径 | `detailed-design` | 经需求方确认的协议与验收用例 | 数据版本、样本范围、计分分母、异常处理和预期结果都有明确定义 |
+| 接入数据与判分 | `aisbench-dataset-onboarding` | 已注册的数据集配置、判分实现及固定输入的逐样本结果 | 样本 ID 齐全，合法零值与解析失败有独立用例，按明细复算得到预期值 |
+| 适配任务与报告 | `develop-autoeval` | 固定提交的任务或报告改动、测试记录；已有能力满足时提供验证记录 | 平台采用同一协议，缺测、零分和重试在样本明细与汇总中遵循同一规则 |
+| 部署并验收 | `deploy-autoeval` | 运行版本、任务标识、样本明细及报告 | 从用户入口找到本次任务，核对运行版本，按任务标识回读同一批样本和报告 |
 
 ### 贯穿演示：六道题为什么是 4/6？
 
@@ -63,16 +75,10 @@
 | 自建评测集 | 触发题检查能否按任务选择合适的 Skill，例如“增加文本基准”与“校验现成发布包”应进入不同环节。行为题覆盖协议变更、解析失败、分母偏差和版本不一致，另设贯穿四个环节的完整任务。 |
 | 质量与成本 | 每道行为题固定输入和期望产物，评分时检查可打开的文档、可执行的配置或实际运行记录。保存失败样例、人工介入次数、耗时和 Token 消耗。 |
 | 版本与回归 | 为每轮评测登记集合提交、数据版本、目标平台提交和运行环境。修改协议或代码后回归受影响的环节，再复跑贯穿任务。 |
-| 赛事证据 | 使用同一参评版本登记 CodeBench 安全扫描、触发和行为评测报告。当前正式报告链接与整套作品的对照实测数据待补充。 |
+| 赛事证据 | 集合源码基线为 `9cac432`。使用同一参评版本登记 CodeBench 安全扫描、触发和行为评测报告。当前正式报告链接与整套作品的对照实测数据待补充。 |
 
 ## 六、经验总结及建议
 
 把最容易改变结论的样本放在演示里。一条合法的零值、一条解析失败和一条缺测，就能检验设计文档、评分代码和平台汇总是否遵守同一个约定。
 
 验收时请接手者从报告反查一次。如果他能找到这次运行的版本和全部样本，解释每条记录为什么进入分子或分母，并独立复算出相同结果，这项测评才具备可交接的证据。
-
-## 相关资源
-
-- [四个 Skill 的固定版本源码](https://github.com/llauren48/LaurenSkills/tree/9cac432f67e0a118e8c421ca6b2b0b9c16087a32/skills)
-- [AutoEval 平台发布与离线升级](https://github.com/llauren48/LaurenSkills/blob/9cac432f67e0a118e8c421ca6b2b0b9c16087a32/skills/deploy-autoeval/references/platform-release.md)
-- [开放赛道评审与材料要求](https://github.com/llauren48/LaurenSkills/wiki/rule)
