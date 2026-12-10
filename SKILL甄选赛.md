@@ -28,7 +28,7 @@
 
 **量化诊断使用指南**　[quantization-diagnostics](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
 
-**案例与演示**　第三节用三个案例说明怎样核准评分口径、在黄区自动部署 AutoEval，以及用配对测评结果调整量化配置。第四节给出整套工作流程和验收方法。
+**案例与演示**　第三节用四个案例说明评分复核、黄区自动部署 AutoEval、配对测评调优，以及 GLM-5.3-Flash 的 DeepSWE 实测诊断。第四节给出整套工作流程和验收方法。
 
 ## 二、业务背景
 
@@ -110,7 +110,16 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 
 1. **用 `$quantize-autoeval` 对齐结果。** 核对历史首版和三轮复测的 113 个题目 ID 与任务摘要，全部相符。首版固定 HiF8 scale 的原始成绩为 53/113。对三道受验证器故障影响的题，用原补丁重放验证，修正为 **56/113（49.56%）**。逐题核查把评分故障与模型失分区分开，也保留了原始分数和补评记录。[首版固定 scale 配方](https://gitcode.com/Ascend/msmodelslim/pull/1233)
 2. **用 `$quantization-diagnostics` 缩小排查范围。** 在旧 W4A4 权重上，用 FP8 主 KV 路径作对照，对 12 个冻结前缀、192 个参考 token 做固定轨迹回放。HiF8 局部 Q 编解码相对 L2 约为 2.99%–3.30%，两个路径到第 27 层时的编码前 Q 相对 L2 达 43.50%。这把排查重点缩小到稀疏注意力 Q/K 的缩放和实际算子路径。对照同时改变了缓存与算子路径，层间差异只用于筛选假设。[探针与消融方法](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics#四分解误差并设计下一轮实验)
-3. **按证据调整并复测。** 保留路由专家 MXFP4 W4A4，选定模块使用 MXFP8 W8A8，Indexer 缓存沿用 FP8。将主注意力 FA3 的 Q 和 K 从固定 scale 8 改为按层、对称、per-tensor 的 HiF8 MinMax 校准。重新导出后读回 12 层的 24 个 Q/K scale，再用四卡 vLLM-Ascend 运行相同题集。上游记录包含配方、加载检查及前两轮实测。[ModelSlim PR #1318](https://gitcode.com/Ascend/msmodelslim/pull/1318)
+3. **按证据调整并复测。** 保留路由专家 MXFP4 W4A4，选定模块使用 MXFP8 W8A8，Indexer 缓存沿用 FP8。将主注意力 FA3 的 Q 和 K 从固定 scale 8 改为按层、对称、per-tensor 的 HiF8 MinMax 校准。重新导出后读回 12 层的 24 个 Q/K scale，再用四卡 vLLM-Ascend 运行相同题集。
+
+#### msModelSlim 上游 PR
+
+以下两项由 `chenkaiyan` 创建。复核本案例的 HiF8 调优方案时，可从已合入的 PR 查看配方和原始实测口径。
+
+| PR | 状态 | 与案例的关系 |
+| --- | --- | --- |
+| [#1318 · GLM-5.3-Flash W4A4C8 HiF8，使用 MinMax 校准 FA3 Q/K](https://gitcode.com/Ascend/msmodelslim/pull/1318) | 已合入（2026-12-10） | 本案例的 HiF8 调优方案。可核对量化配置、导出后 24 个 Q/K scale 的读回检查，以及两轮 DeepSWE 结果（75/113、69/113）。 |
+| [#1282 · GLM-5.3-Flash W4A4C8 FP8 KV Cache](https://gitcode.com/Ascend/msmodelslim/pull/1282) | 开放 | 另一路 KV 缓存方案，验证昇腾 950 推理侧兼容性。PR 独立报告 DeepSWE 60.18%，用于了解 FP8 路径的配置与验证背景。 |
 
 | 阶段 | 通过题数 | DeepSWE 通过率 | 相对本例 63.4% 参考线 |
 | --- | ---: | ---: | --- |
