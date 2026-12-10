@@ -1,5 +1,5 @@
 本指南面向需要为指定模型选择量化方案、验收部署质量或定位量化退化的工程人员。使用 `$quantization-diagnostics`，先确认模型架构和目标精度在部署栈中的可行性，再通过配对测评和对照实验决定下一轮配置。
-
+https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2
 
 ## 一、适用范围与输入
 
