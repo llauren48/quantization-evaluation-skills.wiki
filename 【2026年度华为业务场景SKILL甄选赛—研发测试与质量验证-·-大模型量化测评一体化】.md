@@ -17,6 +17,8 @@
 
 **参评 Skill 与发布地址**　以下六项均为独立参评 Skill。请在可访问研发 Skill 市场的环境中打开发布链接。
 
+https://agent.huawei.com/ai/skills/autoeval-guide?version=2.1.2
+
 | 参评 Skill | 研发 Skill 市场发布地址 |
 | --- | --- |
 | `detailed-design` | [市场入口](https://agent.huawei.com/ai/skills/detailed-design?publisherId=2130198000962162689&version=0.0.1) |
