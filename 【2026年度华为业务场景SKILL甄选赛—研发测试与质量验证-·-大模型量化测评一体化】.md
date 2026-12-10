@@ -13,15 +13,35 @@
 | 推理开发人员 | 核对目标设备实际加载的权重精度和执行算子，在相同并发与输入输出长度下比较首 token 时延、吞吐和峰值显存，定位运行时瓶颈。 |
 | 推理解决方案架构师与交付人员 | 把业务精度要求、响应时间目标和设备显存预算放在同一张验收表里，比较候选方案，给出部署选型及其适用的负载条件。 |
 
-**关联 PDMC+ 流程**　按业务活动对应测试需求分析、测试设计与实现、集成验证、发布验收。正式流程条目待确认。
+**关联 PDMC+ 流程**　下表给出本作品与研发测试活动的对应关系。公司流程的正式名称和编号待流程负责人从内网目录核定。[PDMC+ 流程目录](https://w3.huawei.com/pdmcplus/#/)
+
+| 业务活动 | 本作品在该环节交付什么 |
+| --- | --- |
+| 测试需求分析 | 在 FR 中写明目标模型、设备、待测能力，以及精度和资源门槛，由需求方确认。 |
+| 测试设计与实现 | 把 FR 转成 ASR 集成所需的样本、判分规则和验收用例，明确缺测及裁判失败怎样处理。 |
+| 集成验证 | 在 AutoEval 用同一组样本运行基线和候选，从报告追到样本 ID，复核分母和逐项判定。 |
+| 发布验收 | 在目标后端核对生效配置、报告及资源指标，记录交付、调优复测或回退的决定。 |
 
 **Skill 统一入口**　[autoeval-guide 2.1.2（研发 Skill 市场）](https://agent.huawei.com/ai/skills/autoeval-guide?version=2.1.2)
 
-**六个独立参评 Skill**　`detailed-design`、`aisbench-dataset-onboarding`、`develop-autoeval`、`deploy-autoeval`、`quantize-autoeval`、`quantization-diagnostics`。
+**六项参评能力**　`detailed-design`、`aisbench-dataset-onboarding`、`develop-autoeval`、`deploy-autoeval`、`quantize-autoeval`、`quantization-diagnostics`。这六个 Skill 最初独立开发，2.1.2 版通过一个安装包交付，向导按用户任务选择相应模块。
 
 **量化诊断使用指南**　[quantization-diagnostics](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
 
 **案例与演示**　第三节用四个案例说明评分复核、黄区自动部署 AutoEval、配对测评调优，以及 GLM-5.3-Flash 的 DeepSWE 实测诊断。第四节给出整套工作流程和验收方法。
+
+**现场演示：复核一次量化验收**　在演示电脑上准备好 Python 3。从上方研发 Skill 市场入口安装 2.1.2 版向导，将案例三末尾的两份 JSON 下载到同一目录。
+
+1. 将两份文件交给 Agent，输入「用 `$autoeval-guide` 比较首版和调优复测记录。请按各自记录里的四项门槛逐项判定，指出哪项改变了结论。」
+2. 展开首版结果。四项中只有准确率未过，较 BF16 下降 5 个百分点，允许下降 1 个百分点。再展开复测结果，准确率下降 1 个百分点，恰好达标，时延、吞吐和显存也达标。
+3. 评委可以当场独立复算。把两个 JSON 放到解包后的 `autoeval-guide/` 目录，在该目录运行以下命令，查看输出的 `threshold_results` 和 `threshold_status`。
+
+```sh
+python references/quantize-autoeval/scripts/compare_pair.py qwen-q1-sim.json
+python references/quantize-autoeval/scripts/compare_pair.py qwen-q2-sim.json
+```
+
+已用 2.1.2 源码仓库中的 ZIP 离线回放上述示例，依次得到 `fail` 和 `pass`。市场安装及 Agent 现场运行记录待在可访问市场的环境补录。
 
 ## 二、业务背景
 
@@ -59,6 +79,16 @@ flowchart TD
 | 量化开发人员 | 首版量化省了显存却损失精度，同时改位宽、粒度和层配置又难以判断哪项调整有效。 | 从“浮点答对、量化答错”的样本定位可疑层，每轮只改一个因素，同时对照父候选和浮点基线。开发者可以判断这次调整挽回了哪些样本、付出了多少时延或显存代价，据此保留或回退该配置。 |
 | 推理开发人员 | 量化权重已发布，目标设备上的吞吐却没有改善。实际加载的权重、算子回退和压测负载都可能影响结果。 | 先核对服务和 Worker 的版本、实际加载精度及算子路径，再固定并发、输入输出长度和预热条件，对比首 token 时延、输出吞吐与峰值显存。由此确定应修复部署、排查后端算子，还是重新做一组同负载测试。 |
 | 推理解决方案架构师与交付人员 | 候选方案各有取舍：有的更快却未过精度线，有的精度合格却超出单卡预算。单项成绩不足以支持交付。 | 将客户的精度底线、响应时间、吞吐要求和设备预算写成同一张验收表。方案团队可以说明哪一版在指定设备与负载下可交付、淘汰其他候选的依据，以及扩大并发或上下文长度后需要补验哪些指标。 |
+
+### 已观察到的收益与推广范围
+
+测评侧，SimpleQA Verified 接入时保留了首轮 10 题的裁判输出，修改判分后可以直接回放并复算出 7/10，省去该轮重复生成和裁判调用。量化侧，GLM 案例用已有补丁重验，辨明 3 道题受验证器故障影响，将首版成绩从 53/113 修正到 56/113。调整配置后首轮通过 75/113，三轮合计为 212/339，仍低于 63.4% 参考线。这个结果支持团队继续验证配置的独立收益，并给交付方一个暂缓按该参考线验收的依据。
+
+| 项目 | 截至 2026 年 12 月 10 日可核对的情况 | 后续如何统计 |
+| --- | --- | --- |
+| 已展示的场景与人群 | 本页有四个案例，其中 Qwen 为离线示例。作品面向测试、量化开发、推理开发和解决方案四类岗位。 | 实际使用按有任务、报告或验收记录的团队和人员去重，分别统计组织数与人数。当前公开材料尚无这两项汇总。 |
+| 推广与订阅 | 已提供统一市场入口、仓库安装包和可复算样例。当前公开材料尚无订阅数和推广活动人数。 | 发布负责人按同一截止日记录市场后台的订阅指标及其口径。推广触达人数按活动记录另计。 |
+| 部署效率 | 黄区案例记录了 Agent 自动部署的工作范围，部署总用时、人工介入时长和节省人时暂无可核对的对照数据。 | 在同版本、同环境下对照人工与 Agent 两次交付，分别记录起止时间、人工介入和验收结果。 |
 
 ### 案例一　在 AISBench 接入 SimpleQA Verified，逐题复算裁判分数
 
@@ -119,10 +149,10 @@ Q2 保留路由专家 MXFP4 W4A4、选定模块 MXFP8 W8A8 和 FP8 Indexer 缓�
 
 上游 msModelSlim 的两个 PR 均由 `chenkaiyan` 提交。**#1318** 已合入，记录了 HiF8 MinMax 配方和前两轮结果。**#1282** 为开放中的 FP8 KV Cache 方案，独立报告了昇腾 950 的兼容性验证及 60.18% 的 DeepSWE 通过率。[HiF8 MinMax 主方案 #1318](https://gitcode.com/Ascend/msmodelslim/pull/1318) · [FP8 KV Cache 对照方案 #1282](https://gitcode.com/Ascend/msmodelslim/pull/1282)
 
-**复算入口。** 将 63.4% 乘以总尝试次数，向上取整得到最少通过题数，再用 `Compare-Metric.ps1` 比较实际通过数。例如，在仓库根目录用下列命令复算前两轮合计的结果。同法复算，首版通过 56 题，门槛为 72 题。三轮合计通过 212 题，门槛为 215 题。[单指标复算脚本](https://github.com/llauren48/quantization-evaluation-skills/blob/main/skills/quantize-autoeval/scripts/Compare-Metric.ps1)
+**复算入口。** 将 63.4% 乘以总尝试次数，向上取整得到最少通过题数，再用 `Compare-Metric.ps1` 比较实际通过数。例如，在 2.1.2 版仓库根目录用下列命令复算前两轮合计的结果。同法复算，首版通过 56 题，门槛为 72 题。三轮合计通过 212 题，门槛为 215 题。[单指标复算脚本](https://github.com/llauren48/quantization-evaluation-skills/blob/68c5dba98e13c9819436cd3b04e97f6d18b6393d/skills/autoeval-guide/references/quantize-autoeval/scripts/Compare-Metric.ps1)
 
 ```powershell
-./skills/quantize-autoeval/scripts/Compare-Metric.ps1 -Baseline 144 -Candidate 144 -Direction Higher -Tolerance 0
+./skills/autoeval-guide/references/quantize-autoeval/scripts/Compare-Metric.ps1 -Baseline 144 -Candidate 144 -Direction Higher -Tolerance 0
 ```
 
 ## 四、Skill构建思路
@@ -137,6 +167,14 @@ Q2 保留路由专家 MXFP4 W4A4、选定模块 MXFP8 W8A8 和 FP8 Indexer 缓�
 | 部署并验收 | `deploy-autoeval` | 运行版本、任务标识、样本明细及报告 | 从用户入口找到本次任务，核对运行版本，按任务标识回读同一批样本和报告 |
 | 量化调优与复测 | `quantize-autoeval` | 面向目标后端的首版量化配置、浮点基线与候选的配对报告、下一轮候选配置及复测记录 | 固定样本与负载，核对精度、峰值内存和时延；未达标时记录本轮改动，与父候选复测比较，再决定保留或回退 |
 | 量化误差诊断与实验设计 | `quantization-diagnostics` | 退化样本及可疑层、分层探针对照结果、待验证的原因和下一轮实验方案 | 核对浮点与量化候选的样本、算子路径及输入是否可比，再用单因素实验和任务级复测验证归因 |
+
+### 哪些经验来自上游，哪些由作者整理成 Skill
+
+| 环节 | 沿用的知识或工具 | 本作品作者提炼或实现的部分 |
+| --- | --- | --- |
+| 文本基准接入 | 沿用 AISBench 的数据加载、推理与评估接口，以及数据集的评分定义。 | 把样本 ID、裁判标签、分母和异常处理写进同一份验收用例，让接入者用固定输出逐题回放。案例一给出这套做法在 SimpleQA Verified 上的验证记录。 |
+| 量化验收与诊断 | 使用 AutoEval 的逐题结果、上游量化配方和后端算子，沿用浮点对照、分层探针和消融实验方法。 | 作者将同源模型、配对样本、负载和四项门槛整理为可复算的记录格式。比较脚本按输入报告输出每项指标值与判定。需要解释掉点时，诊断模块接收失分样本和生效配置，再把待验证原因与单项改动交回复测。 |
+| 开发与部署交接 | 使用 AutoEval 的任务、Worker、报告与已有部署流程。 | 作者把版本和用户路径写成交接条件。开发侧交出被测提交及预期行为，部署侧从运行服务读回镜像、数据库版本和同一任务的报告。统一入口依用户目标及现有证据决定下一步。[2.1.2 模块交接规则](https://github.com/llauren48/quantization-evaluation-skills/blob/68c5dba98e13c9819436cd3b04e97f6d18b6393d/skills/autoeval-guide/references/handoffs.md) |
 
 ### 一轮量化优化怎样回到下一轮测评
 
@@ -176,6 +214,14 @@ Q2 保留路由专家 MXFP4 W4A4、选定模块 MXFP8 W8A8 和 FP8 Indexer 缓�
 | 量化组 | 待填 | 交付量化调优与误差诊断两个 Skill（`quantize-autoeval`、`quantization-diagnostics`），随附浮点基线、首版量化配置、掉点样本和调优复测记录。 |
 | Skill 终测与发布负责人（1 人） | 待填 | 接收两组的候选版本，对六个 Skill 执行触发测试、行为测试和跨组完整任务。将失败用例退回对应组修复，复测通过后发布，登记被测提交、ZIP 版本、评测报告和市场入口。 |
 
+**已有交付可按公开账号核对。** 下列记录说明具体贡献；队长、答辩和终测岗位由参赛团队确认任命。
+
+| 贡献者（仓库账号） | 已交付的工作 | 可核对的记录 |
+| --- | --- | --- |
+| `llauren48` | 在 AISBench 提交 SimpleQA Verified 数据集和可配置裁判，在本仓库将六项能力整合到统一向导入口。 | [基准接入 PR #637](https://github.com/AISBench/benchmark/pull/637) · [统一入口 PR #33](https://github.com/llauren48/quantization-evaluation-skills/pull/33) |
+| `hustjcg` | 补齐基线与量化候选的配对测评和多指标验收，并明确文本接入模块适用的输入模态。 | [配对验收 PR #4](https://github.com/llauren48/quantization-evaluation-skills/pull/4) · [文本接入边界 PR #35](https://github.com/llauren48/quantization-evaluation-skills/pull/35) |
+| `C-k-Y` | 提交量化误差诊断模块，将退化样本、分层探针和下一轮消融计划组织成可独立运行的流程。 | [诊断模块 PR #6](https://github.com/llauren48/quantization-evaluation-skills/pull/6) |
+
 ### 日常管理与回归
 
 | 管理项 | 做法 |
@@ -184,6 +230,8 @@ Q2 保留路由专家 MXFP4 W4A4、选定模块 MXFP8 W8A8 和 FP8 Indexer 缓�
 | 自建评测集 | 触发题检查能否为增加文本基准、校验发布包或调整量化配置选择合适的 Skill。行为题覆盖协议变更、解析失败、分母偏差、版本不一致及候选未达标后的误差诊断与调优复测，另设贯穿六个环节的完整任务。 |
 | 质量与成本 | 每道行为题固定输入和期望产物，评分时检查可打开的文档、可执行的配置或实际运行记录。保存失败样例、人工介入次数、耗时和 Token 消耗。 |
 | 版本与回归 | 为每轮评测登记集合提交、数据版本、目标平台提交和运行环境。修改协议或代码后回归受影响的环节，再复跑贯穿任务。 |
+| 知识与环境更新 | 上游数据集或评分协议变更时，测评组更新协议、样例和预期分数，回放旧样本核对差异。量化配方、算子或推理后端变更时，量化组记录新旧版本，在相同样本与负载上重验受影响的门槛。部署镜像或数据库版本变更时，测评组从运行服务回读版本并复核用户路径。 |
+| 发布与追溯 | 对应组在 PR 中提交来源版本、受影响模块和回归结果。终测与发布负责人复核跨模块交接、独立安装和包内容。合入后从远端 `main` 的干净检出重建安装包，核对包内文件与提交一致，登记与市场版本的对应关系。 |
 | 量化实验记录 | 每行对应一轮候选，登记浮点版本、父候选 ID、本轮唯一改动、基线与候选的运行标识、关键样本组得分、峰值内存、时延及保留或回退理由。 |
 | 赛事证据 | 下方源码快照收录全部六个参评 Skill。提交 CodeBench 安全扫描、触发和行为评测报告时，逐项登记对应的市场版本与实际被测提交。正式报告链接及整套作品的对照实测数据待补充。 |
 
@@ -203,5 +251,6 @@ Q2 保留路由专家 MXFP4 W4A4、选定模块 MXFP8 W8A8 和 FP8 Indexer 缓�
 | --- | --- |
 | [量化诊断指南与合成探针示例](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics) | 首版量化配方、配对测评协议、权重与激活误差分解，以及从探针结果生成后续实验的方法。 |
 | [六个参评 Skill 的源码快照](https://github.com/llauren48/quantization-evaluation-skills/tree/e08f3d9ea9578684fe6a224d260391f9b3c6b1c9/skills) | 提交 `e08f3d9` 收录上述六个参评 Skill，可核对各自的流程、脚本和验收说明。 |
+| [autoeval-guide 2.1.2 源码与安装包](https://github.com/llauren48/quantization-evaluation-skills/tree/68c5dba98e13c9819436cd3b04e97f6d18b6393d) | 提交 `68c5dba` 的 `packages/autoeval-guide.zip` 收录六个模块。第一节离线复算使用此包，便于按演示版本核对脚本和输出。 |
 | [AISBench/benchmark · SimpleQA Verified 接入 PR #637](https://github.com/AISBench/benchmark/pull/637) | PR 正文记录两轮验证的版本、样本数和测试结果；“Files changed”展示数据加载、裁判配置、指标计算与单元测试。 |
 | [AISBench/autoeval-platform · AutoEval 平台仓库](https://github.com/AISBench/autoeval-platform) | 黄区自动部署案例所用平台的公开源码。可结合仓库部署目录理解发布物、服务与 Worker 的关系；本页案例图说明黄区部署流程。 |
