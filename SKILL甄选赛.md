@@ -66,18 +66,23 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 
 这张图说明部署方法。以版本核对为例，部署前要检查镜像架构和包摘要，部署后要从实际运行的服务读回版本。后续验收测评能力时，还可以选一条任务，从 Worker 接单跟到样本明细和报告。黄区案例体现的是 Agent 对部署工作的自动化；部署用时、人工节省量和本次任务日志尚待补充。
 
-### 案例三　quantize-autoeval 如何找回量化后答错的一题
+### 案例三　Qwen2.5-7B-Instruct 量化调优（模拟报告）
 
-这是一个**可复现的离线合成案例**。任务只有一个判定条件：一个 token 有两个输入值，第一项大于第二项时判为真。用这种小模型可以手算量化前后的结果，再用 Skill 自带的 AutoEval 配对报告比较脚本复核。验收门槛提前固定为四条样本的准确率与浮点基线持平。
+本例选用公开模型 **Qwen2.5-7B-Instruct** 说明量化取舍。**下表的样本判定和性能数值均为模拟数据**，按 AutoEval 配对记录格式编制，未运行模型或提交平台作业。目的是演示怎样用同一份浮点基线判断首版是否达标，以及下一轮恢复精度花了多少资源。[模型卡](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
 
-![量化调优回放：浮点基线 4/4；首版 W8A8 在同一组样本上得到 3/4；只调整激活尺度后复测得到 4/4。](https://raw.githubusercontent.com/wiki/llauren48/ai-evaluation-skills/images/quant-eval/quantize-autoeval-retest.png)
+**比较口径。** 三组使用同一批 200 条模拟问答样本。性能场景设为单卡、并发 8、100 个成功请求，每请求输入 512 token、输出 128 token。时延采用首 token 时延的中位数（TTFT P50）；吞吐按总输出 token 数除以整批耗时；显存取单卡峰值。事先约定四项门槛：相对 BF16 准确率最多下降 1 个百分点、首 token 时延不增加、吞吐至少为基线的 1.2 倍、峰值显存不超过 12 GiB。
 
-1. **生成首版量化配置 Q1。** 模型计算两项输入之差，权重为 +1 和 −1，均可用带尺度的 INT8 精确表示。Q1 采用 W8A8，激活共用一个固定尺度。独立校准样本的最大绝对值是 127，因此量化步长为 127 ÷ 127 = 1。
-2. **用 AutoEval 配对记录找掉点。** 将浮点与 Q1 的判定按同一组样本 ID 配对。浮点为 4/4，Q1 为 3/4，下降 25 个百分点。差异集中在第 3 条：输入 (0.25, 0.125) 时，浮点能分出大小，Q1 却把两个值都舍入成 0。
-3. **只改一个配置得到 Q2。** 在单独的调优样本 (0.375, 0.25) 上也能重现相同的舍入问题。Q2 保持权重、位宽和判分规则一致，改为按每个 token 的最大绝对值确定激活尺度。对第 3 条，新步长为 0.25 ÷ 127，两个整数编码变为 127 和 64，大小关系得到保留。
-4. **按原协议复测。** 两轮使用相同的浮点基线、样本 ID 和比较脚本。Q2 得到 4/4，比 Q1 恢复一题，其余三题的判定一致。脚本对 Q1 返回精度门槛失败，对 Q2 返回通过。在真实模型上采用同一调整前，还需在目标后端独立复验精度、吞吐、时延与峰值内存。
+| 配置（模拟） | 问答准确率 | 首 token 时延 P50 | 输出吞吐 | 单卡峰值显存 | 配对判定 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| BF16 浮点基线 | 80.0%（160/200） | 100 ms | 100 token/s | 18.0 GiB | 比较基准 |
+| Q1 首版 · W8A8 | 75.0%（150/200） | 88 ms | 128 token/s | 11.2 GiB | 精度下降 5 个百分点，超限 |
+| Q2 调优复测 · W8A8，第 0 层 MLP 下投影保留 BF16 | 79.0%（158/200） | 92 ms | 125 token/s | 11.3 GiB | 精度下降 1 个百分点，四项达标 |
 
-**如何复现**　下载下方脚本，在可写目录执行 `python replay_quantization.py <quantize-autoeval 技能目录>`。脚本生成两份标记为 `fixture` 的配对记录，并分别调用 `scripts/compare_pair.py`。本例实际计算了样本判定和精度差值，未发起线上 AutoEval 作业或采集设备性能。[下载案例回放脚本](https://raw.githubusercontent.com/wiki/llauren48/ai-evaluation-skills/examples/quant-eval/replay_quantization.py)
+![Qwen2.5-7B-Instruct 模拟配对结果：浮点 80%，首版 75%，只恢复一处投影精度后为 79%。](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/images/quant-eval/qwen-quantization-simulation.png)
+
+**从掉点到复测。** 首版 Q1 将参与量化的线性层配置为 W8A8，性能三项均达标，但逐题比较发现 10 条浮点答对的样本变成答错。为演示单因素调优，假设在独立调优样本上把第 0 层 MLP 的下投影列为可疑模块。Q2 只将这一个投影恢复为 BF16，其余量化配置、数据和负载沿用 Q1。复测记录中 8 条样本恢复，另 2 条仍与基线有差距。相比 Q1，准确率提高 **4 个百分点**，代价是首 token 时延增加 **4 ms**、吞吐减少 **3 token/s**、峰值显存增加 **0.1 GiB**。该模块的敏感性及这些收益仍需目标设备实测。
+
+**复算入口。** 两份 JSON 各含相同的 BF16 基线和本轮候选，证据类型均为 `fixture`。分别交给 Skill 的 `scripts/compare_pair.py`，Q1 返回 `fail`，Q2 返回 `pass`。[首版模拟配对记录](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/examples/quant-eval/qwen-q1-sim.json) · [调优模拟配对记录](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/examples/quant-eval/qwen-q2-sim.json)
 
 ## 四、Skill构建思路
 
