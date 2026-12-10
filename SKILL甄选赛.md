@@ -16,7 +16,7 @@
 - [deploy-autoeval](https://agent.huawei.com/ai/skills/deploy-autoeval?publisherId=2130198000962162689&version=0.0.1)
 - [quantize-autoeval](https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2) · 浮点基线与量化候选的配对测评
 
-**配套指南**　[quantization-diagnostics · 从测评掉点定位量化误差](https://github.com/llauren48/LaurenSkills/wiki/quantization%E2%80%90diagnostics)
+**配套指南**　[quantization-diagnostics · 从测评掉点定位量化误差](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
 
 **案例与演示**　第三节用三个案例说明怎样核准评分口径、在黄区自动部署 AutoEval，以及用配对测评结果调整量化配置。第四节给出整套工作流程和验收方法。
 
@@ -54,7 +54,7 @@ flowchart TD
 
 围绕这项需求，PR #637 实现了数据加载、零样本问答配置、可配置的模型裁判和指标汇总。加载时保留题目的唯一标识；从生成回答到裁判输出，再到最终报告，都可以按标识逐题复核。
 
-![SimpleQA Verified 验证结果。10 题中 7 题正确、3 题错误，复算准确率为 0.70。](https://raw.githubusercontent.com/wiki/llauren48/LaurenSkills/images/quant-eval/simpleqa-verification.png)
+![SimpleQA Verified 验证结果。10 题中 7 题正确、3 题错误，复算准确率为 0.70。](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/images/quant-eval/simpleqa-verification.png)
 
 PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判，前 10 题全部完成，逐题复算与 CLI 汇总一致。后续版本加强了数据校验，重读全部 1,000 条数据，并用首轮保存的裁判输出回放，40 项相关单元测试通过。**0.70 的适用范围是这 10 题和这组模型配置**，全量模型评测与官方裁判运行仍待验证。截至 2026 年 12 月 9 日，该 PR 处于开放状态。
 
@@ -62,7 +62,7 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 
 测评平台要交给黄区使用时，维护者关心两件事：指定版本能否在目标环境运行，以及如何核对部署结果。团队在这个场景中使用 `deploy-autoeval`，由 Agent 全自动部署 AutoEval。维护者给出目标环境和发布版本，Skill 将环境核对、发布物校验、服务启动和运行检查组织为可执行步骤。
 
-![黄区部署流程示意。Agent 依次核对环境、校验发布包、部署服务并检查实际运行版本。](https://raw.githubusercontent.com/wiki/llauren48/LaurenSkills/images/quant-eval/yellow-zone-deployment.png)
+![黄区部署流程示意。Agent 依次核对环境、校验发布包、部署服务并检查实际运行版本。](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/images/quant-eval/yellow-zone-deployment.png)
 
 这张图说明部署方法。以版本核对为例，部署前要检查镜像架构和包摘要，部署后要从实际运行的服务读回版本。后续验收测评能力时，还可以选一条任务，从 Worker 接单跟到样本明细和报告。黄区案例体现的是 Agent 对部署工作的自动化；部署用时、人工节省量和本次任务日志尚待补充。
 
@@ -147,7 +147,7 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 
 | GitHub 资料 | 可以核对什么 |
 | --- | --- |
-| [量化诊断指南与合成探针示例](https://github.com/llauren48/LaurenSkills/wiki/quantization%E2%80%90diagnostics) | 首版量化配方、配对测评协议、权重与激活误差分解，以及从探针结果生成后续实验的方法。 |
-| [五个参评 Skill 的源码快照](https://github.com/llauren48/ai-evaluation-skills/tree/e08f3d9ea9578684fe6a224d260391f9b3c6b1c9/skills) | 提交 `e08f3d9` 收录上架列表中的五个 Skill，可核对各自的流程、脚本和验收说明。 |
+| [量化诊断指南与合成探针示例](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics) | 首版量化配方、配对测评协议、权重与激活误差分解，以及从探针结果生成后续实验的方法。 |
+| [五个参评 Skill 的源码快照](https://github.com/llauren48/quantization-evaluation-skills/tree/e08f3d9ea9578684fe6a224d260391f9b3c6b1c9/skills) | 提交 `e08f3d9` 收录上架列表中的五个 Skill，可核对各自的流程、脚本和验收说明。 |
 | [AISBench/benchmark · SimpleQA Verified 接入 PR #637](https://github.com/AISBench/benchmark/pull/637) | PR 正文记录两轮验证的版本、样本数和测试结果；“Files changed”展示数据加载、裁判配置、指标计算与单元测试。 |
 | [AISBench/autoeval-platform · AutoEval 平台仓库](https://github.com/AISBench/autoeval-platform) | 黄区自动部署案例所用平台的公开源码。可结合仓库部署目录理解发布物、服务与 Worker 的关系；本页案例图说明黄区部署流程。 |

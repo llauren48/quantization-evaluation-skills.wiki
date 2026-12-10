@@ -11,7 +11,7 @@ https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2
 | **从已有测评开始** | 同源浮点与量化产物、实际生效配置、AutoEval run ID 或本地报告。可附逐样本结果 | 可比范围、退化任务与样本切片、待验证误差来源、下一轮实验 |
 | **从探针开始** | 浮点、仅权重、仅激活、联合伪量化输出。可附同配置真实算子输出、允许的配置改动与试验预算 | 敏感层排名、误差分解、算子一致性检查及消融优先级 |
 
-`$quantize-autoeval` 可先生成配对测评记录并判断业务门槛。诊断时使用这些记录和对应模型产物定位退化来源。[AutoEval 量化调优技能](https://github.com/llauren48/LaurenSkills/tree/main/skills/quantize-autoeval)
+`$quantize-autoeval` 可先生成配对测评记录并判断业务门槛。诊断时使用这些记录和对应模型产物定位退化来源。[AutoEval 量化调优技能](https://github.com/llauren48/quantization-evaluation-skills/tree/main/skills/quantize-autoeval)
 
 ## 二、模型架构与首版量化方案
 
@@ -20,7 +20,7 @@ https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2
 3. **筛选候选配方。** 优先查同模型的官方配方或发布权重，再查同架构或同算子路径的可迁移配方。记录版本、证据级别和迁移条件。依次核对导出格式、运行时加载、真实 kernel 与回退，逐项注明是否验证。
 4. **冻结首版配置。** 保存原始权重版本、候选配置、校准数据与采样方法、依赖版本和冒烟命令。校准样本与复测留出样本独立记录。运行条件具备时，检查一次转换、加载和代表性输入的实际执行精度。条件缺失时，给出可行候选、明确阻断项和最小验证动作。
 
-同模型发布产物可以作为首版起点，仍需用目标环境确认生效精度。跨架构参考先核对形状、融合和缓存路径，再进行覆盖核查。[架构与精度选型](https://github.com/C-k-Y/LaurenSkills/blob/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics/references/architecture-and-precision.md)
+同模型发布产物可以作为首版起点，仍需用目标环境确认生效精度。跨架构参考先核对形状、融合和缓存路径，再进行覆盖核查。[架构与精度选型](https://github.com/llauren48/quantization-evaluation-skills/blob/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics/references/architecture-and-precision.md)
 
 ## 三、建立可比较的测评
 
@@ -41,7 +41,7 @@ https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2
 
 其中 `WQ`、`AQ` 分别只对权重和激活做量化再反量化，`WAQ` 同时应用两路量化。报告各层的相对 L2、绝对 RMS 和 MSE 交叉项。参考能量过小时同时看绝对误差。用局部误差筛选疑似层，再通过同样本的单层量化注入或从父配置单层恢复，确认任务指标是否改善。
 
-每轮固定父配置。优先改变一个有证据且后端支持的因素，记录候选 ID、具体改动、选择依据与复测命令。小样本筛选后，用独立留出集和真实后端验证候选。候选需同时满足目标精度范围、主指标与关键切片、峰值内存和时延约束。达标或预算耗尽时，交付结果及待验证项。[测评与探针协议](https://github.com/C-k-Y/LaurenSkills/blob/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics/references/protocol.md) · [论文参考](https://github.com/C-k-Y/LaurenSkills/blob/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics/references/papers.md) · [KDA 与 MXFP 专题](https://github.com/C-k-Y/LaurenSkills/blob/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics/references/kda-mx.md)
+每轮固定父配置。优先改变一个有证据且后端支持的因素，记录候选 ID、具体改动、选择依据与复测命令。小样本筛选后，用独立留出集和真实后端验证候选。候选需同时满足目标精度范围、主指标与关键切片、峰值内存和时延约束。达标或预算耗尽时，交付结果及待验证项。[测评与探针协议](https://github.com/llauren48/quantization-evaluation-skills/blob/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics/references/protocol.md) · [论文参考](https://github.com/llauren48/quantization-evaluation-skills/blob/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics/references/papers.md) · [KDA 与 MXFP 专题](https://github.com/llauren48/quantization-evaluation-skills/blob/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics/references/kda-mx.md)
 
 ## 五、验收记录
 
@@ -55,7 +55,7 @@ https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2
 
 ## 六、安装与复现实例
 
-复制完整技能目录或解压 ZIP 到 Agent 的技能目录，并保留 `references/`、`scripts/` 和 `examples/`。Codex 可以从项目级 `.agents/skills/` 或个人级 `~/.agents/skills/` 加载后使用 `$quantization-diagnostics`。[技能源码快照](https://github.com/C-k-Y/LaurenSkills/tree/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics) · [ZIP 安装包](https://github.com/C-k-Y/LaurenSkills/raw/d5d4a974e127931a28a4d07ad722322a6194e2f2/packages/quantization-diagnostics.zip) · [仓库 PR #6](https://github.com/llauren48/LaurenSkills/pull/6)
+复制完整技能目录或解压 ZIP 到 Agent 的技能目录，并保留 `references/`、`scripts/` 和 `examples/`。Codex 可以从项目级 `.agents/skills/` 或个人级 `~/.agents/skills/` 加载后使用 `$quantization-diagnostics`。[技能源码快照](https://github.com/llauren48/quantization-evaluation-skills/tree/d5d4a974e127931a28a4d07ad722322a6194e2f2/skills/quantization-diagnostics) · [ZIP 安装包](https://github.com/llauren48/quantization-evaluation-skills/raw/d5d4a974e127931a28a4d07ad722322a6194e2f2/packages/quantization-diagnostics.zip) · [仓库 PR #6](https://github.com/llauren48/quantization-evaluation-skills/pull/6)
 
 ```text
 使用 $quantization-diagnostics 分析 <模型 ID 或目录>，目标为 <硬件与后端版本> 上的 <目标精度>。
