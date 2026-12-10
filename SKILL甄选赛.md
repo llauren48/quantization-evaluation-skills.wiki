@@ -75,8 +75,9 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 | 配置（模拟） | 问答准确率 | 首 token 时延 P50 | 输出吞吐 | 单卡峰值显存 | 配对判定 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | BF16 浮点基线 | 80.0%（160/200） | 100 ms | 100 token/s | 18.0 GiB | 比较基准 |
-| Q1 首版 · W8A8 | 75.0%（150/200） | 88 ms | 128 token/s | 11.2 GiB | 精度下降 5 个百分点，超限 |
-| Q2 调优复测 · W8A8，第 0 层 MLP 下投影保留 BF16 | 79.0%（158/200） | 92 ms | 125 token/s | 11.3 GiB | 精度下降 1 个百分点，四项达标 |
+| **验收门槛** | **≥79%** | **≤100 ms** | **≥120 token/s** | **≤12 GiB** | 等于门槛即通过 |
+| Q1 首版 · W8A8 | **75.0%（150/200），未达标** | 88 ms | 128 token/s | 11.2 GiB | **3/4 项通过，仅准确率未达标** |
+| Q2 调优复测 · W8A8，第 0 层 MLP 下投影保留 BF16 | 79.0%（158/200），恰好达标 | 92 ms | 125 token/s | 11.3 GiB | **4/4 项通过，全部达标** |
 
 ![模拟数据。虚线标出四项验收门槛：准确率 ≥79%、首 token 时延 P50 ≤100 ms、输出吞吐 ≥120 token/s、单卡峰值显存 ≤12 GiB。Q1 首版通过三项，准确率为 75%，低于门槛；Q2 复测准确率为 79%，四项全部通过。](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/images/quant-eval/qwen-quantization-acceptance-gates.png)
 
