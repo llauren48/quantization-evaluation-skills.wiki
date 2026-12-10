@@ -1,4 +1,8 @@
-quantization-evaluation-skills Wiki 汇总仓库技能的使用流程、可复现实例、评测资料与项目规则。技能源码、安装说明及分发包见 [quantization-evaluation-skills 仓库](https://github.com/llauren48/quantization-evaluation-skills)。
+# 模型量化与测评一体化 Skill 集合
+
+先用 `quantize-autoeval` 为目标设备选择量化方案，在同一批样本上比较原始模型与量化模型的精度和性能。如果精度下降，再用 `quantization-diagnostics` 分析测评结果、定位误差来源，并设计下一轮实验。
+
+[仓库 README](https://github.com/llauren48/quantization-evaluation-skills#readme) 提供技能选择与安装说明。下面按任务列出操作指南、复算示例和项目资料。
 
 ## 模型量化与 AutoEval
 
