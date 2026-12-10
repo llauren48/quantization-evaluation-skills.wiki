@@ -118,6 +118,8 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 | Q2 调优复测 · 公开的前两轮合计 | **63.72%（144/226）** | 两轮合计跨线 |
 | Q2 调优复测 · 计入本地第 3 轮 | **62.54%（212/339）** | 三轮合计低于参考线 |
 
+![GLM-5.3-Flash 的 DeepSWE 通过率。首版修正后 49.56%（56/113）。HiF8 MinMax 第 1、2、3 轮分别为 66.37%（75/113）、61.06%（69/113）、60.18%（68/113）。虚线标出 63.4% 参考线，只有第 1 轮超过参考线。](https://github.com/user-attachments/assets/33f765fd-cb8c-4dd1-9cfc-8e81203e2dae)
+
 **从掉点到复测。** 首版 Q1 使用固定 HiF8 scale 8。用 `quantize-autoeval` 对齐逐题结果后，发现三题受验证器故障影响，用原补丁重新验证，将成绩从 53/113 修正为 56/113。随后用 `quantization-diagnostics` 在同一组 W4A4 权重上对照 FP8 和 HiF8 主 KV 路径，回放 12 个固定前缀、192 个参考 token。第 27 层编码前 Q 的相对 L2 差异达 43.50%，据此优先检查稀疏注意力的 Q/K 缩放和算子路径。[首版固定 scale 配方](https://gitcode.com/Ascend/msmodelslim/pull/1233) · [探针与消融方法](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics#四分解误差并设计下一轮实验)
 
 Q2 保留路由专家 MXFP4 W4A4、选定模块 MXFP8 W8A8 和 FP8 Indexer 缓存，将 FA3 的 Q 和 K 改为逐层、对称的 per-tensor HiF8 MinMax 校准。导出后核对了 12 层共 24 个 Q/K scale，再用四卡 vLLM-Ascend 复测。首轮比修正后的 Q1 **净增 19 题（+16.81 个百分点）**，后两轮分别通过 69 题和 68 题。采样参数相同。复测的 Agent 时限由 3 小时增至 6 小时，导出产物还有其他张量差异。三轮合计仍低于参考线，MinMax 的独立收益也需通过固定其他条件的消融验证。
