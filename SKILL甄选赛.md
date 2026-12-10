@@ -14,7 +14,7 @@
 - [aisbench-dataset-onboarding](https://agent.huawei.com/ai/skills/aisbench-dataset-onboarding?publisherId=2130198000962162689&version=0.0.1)
 - [develop-autoeval](https://agent.huawei.com/ai/skills/develop-autoeval?publisherId=2130198000962162689&version=0.0.1)
 - [deploy-autoeval](https://agent.huawei.com/ai/skills/deploy-autoeval?publisherId=2130198000962162689&version=0.0.1)
-- [quantize-autoeval](https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2) · 浮点基线与量化候选的配对测评
+- [quantize-autoeval](https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2)
 
 **配套指南**　[quantization-diagnostics](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
 
