@@ -8,12 +8,15 @@
 
 **关联 PDMC+ 流程**　按业务活动对应测试需求分析、测试设计与实现、集成验证、发布验收。正式流程条目待确认。
 
-**上架地址（研发 Skill 市场）**　集合包含以下四个 Skill，链接均指向 0.0.1 版本。请在可访问研发 Skill 市场的环境中打开。
+**上架地址（研发 Skill 市场）**　前四项为参评 Skill（0.0.1），第五项为配套的量化调优 Skill（0.0.2）。请在可访问研发 Skill 市场的环境中打开。
 
 - [detailed-design](https://agent.huawei.com/ai/skills/detailed-design?publisherId=2130198000962162689&version=0.0.1)
 - [aisbench-dataset-onboarding](https://agent.huawei.com/ai/skills/aisbench-dataset-onboarding?publisherId=2130198000962162689&version=0.0.1)
 - [develop-autoeval](https://agent.huawei.com/ai/skills/develop-autoeval?publisherId=2130198000962162689&version=0.0.1)
 - [deploy-autoeval](https://agent.huawei.com/ai/skills/deploy-autoeval?publisherId=2130198000962162689&version=0.0.1)
+- [quantize-autoeval](https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2) · 浮点基线与量化候选的配对测评
+
+**配套指南**　[quantization-diagnostics · 从测评掉点定位量化误差](https://github.com/llauren48/LaurenSkills/wiki/quantization%E2%80%90diagnostics)
 
 **案例与演示**　第三节的 AISBench 接入与黄区部署案例分别说明怎样核准评分口径、确认实际运行环境。第四节展示量化候选如何借助这两项能力逐轮优化，并用合成探针和六题样例说明诊断与计分方法。
 
