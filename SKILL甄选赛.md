@@ -16,7 +16,7 @@
 - [deploy-autoeval](https://agent.huawei.com/ai/skills/deploy-autoeval?publisherId=2130198000962162689&version=0.0.1)
 - [quantize-autoeval](https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2) · 浮点基线与量化候选的配对测评
 
-**配套指南**　[quantization-diagnostics · 从测评掉点定位量化误差](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
+**配套指南**　[quantization-diagnostics](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
 
 **案例与演示**　第三节用三个案例说明怎样核准评分口径、在黄区自动部署 AutoEval，以及用配对测评结果调整量化配置。第四节给出整套工作流程和验收方法。
 
