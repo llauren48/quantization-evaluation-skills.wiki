@@ -104,6 +104,34 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 
 **复算入口。** 两份 JSON 各含相同的 BF16 基线和本轮候选，证据类型均为 `fixture`。分别交给 Skill 的 `scripts/compare_pair.py`，Q1 返回 `fail`，Q2 返回 `pass`。[首版配对记录](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/examples/quant-eval/qwen-q1-sim.json) · [调优复测配对记录](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/examples/quant-eval/qwen-q2-sim.json)
 
+### 案例四　GLM-5.3-Flash W4A4C8 的 DeepSWE 掉点诊断与复测
+
+**任务与验收口径。** 在保留路由专家 W4A4 和主注意力 HiF8 KV cache 的部署约束下，排查 GLM-5.3-Flash 的 DeepSWE 失分。本例用仓库的量化与评测流程回溯已有实测，并用脚本复算门槛。以模型发布的 DeepSWE v1.1 **63.4%** 为对照参考线。每轮固定 113 题，每题一次尝试，至少通过 72 题才跨过参考线。正式验收还需依据项目预先约定的测评协议与门槛。[GLM-5.3-Flash 发布记录](https://z.ai/blog/glm-5.3-flash)
+
+1. **用 `$quantize-autoeval` 对齐结果。** 核对历史首版和三轮复测的 113 个题目 ID 与任务摘要，全部相符。首版固定 HiF8 scale 的原始成绩为 53/113。对三道受验证器故障影响的题，用原补丁重放验证，修正为 **56/113（49.56%）**。逐题核查把评分故障与模型失分区分开，也保留了原始分数和补评记录。[首版固定 scale 配方](https://gitcode.com/Ascend/msmodelslim/pull/1233)
+2. **用 `$quantization-diagnostics` 缩小排查范围。** 在旧 W4A4 权重上，用 FP8 主 KV 路径作对照，对 12 个冻结前缀、192 个参考 token 做固定轨迹回放。HiF8 局部 Q 编解码相对 L2 约为 2.99%–3.30%，两个路径到第 27 层时的编码前 Q 相对 L2 达 43.50%。这把排查重点缩小到稀疏注意力 Q/K 的缩放和实际算子路径。对照同时改变了缓存与算子路径，层间差异只用于筛选假设。[探针与消融方法](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics#四分解误差并设计下一轮实验)
+3. **按证据调整并复测。** 保留路由专家 MXFP4 W4A4，选定模块使用 MXFP8 W8A8，Indexer 缓存沿用 FP8。将主注意力 FA3 的 Q 和 K 从固定 scale 8 改为按层、对称、per-tensor 的 HiF8 MinMax 校准。重新导出后读回 12 层的 24 个 Q/K scale，再用四卡 vLLM-Ascend 运行相同题集。上游记录包含配方、加载检查及前两轮实测。[ModelSlim PR #1318](https://gitcode.com/Ascend/msmodelslim/pull/1318)
+
+| 阶段 | 通过题数 | DeepSWE 通过率 | 相对本例 63.4% 参考线 |
+| --- | ---: | ---: | --- |
+| 首版固定 scale，原始评分 | 53 / 113 | 46.90% | 未达参考线 |
+| 首版固定 scale，修正三道验证器误判 | 56 / 113 | 49.56% | 未达参考线 |
+| MinMax 候选，第 1 轮 | 75 / 113 | 66.37% | 单轮跨线 |
+| MinMax 候选，公开第 1–2 轮合计 | 144 / 226 | 63.72% | 两轮合计跨线 |
+| MinMax 候选，计入本地第 3 轮 | 212 / 339 | 62.54% | 三轮合计低于参考线 |
+
+第 1 轮相对修正后的首版净增 19 题（+16.81 个百分点），其中 28 题由未通过变为通过，9 题反向变化。第 2、3 轮分别为 69/113、68/113。采样参数固定为 `temperature=1.0`、`top_p=0.95`、`max_tokens=65536`，历史首版与后续复测的 Agent 时限分别为 3 小时和 6 小时，重新导出的产物亦存在其他张量差异。当前证据支持继续验证这一候选。要估计 MinMax 的独立收益，应在同一时限、算子、权重和任务协议下，仅替换 Q/K scale 做多轮消融。
+
+**用仓库脚本复算参考线。** 先将参考比例 × 总试次数向上取整，再以通过题数做单指标判定。在仓库根目录运行：
+
+```powershell
+./skills/quantize-autoeval/scripts/Compare-Metric.ps1 -Baseline 72 -Candidate 56 -Direction Higher -Tolerance 0
+./skills/quantize-autoeval/scripts/Compare-Metric.ps1 -Baseline 144 -Candidate 144 -Direction Higher -Tolerance 0
+./skills/quantize-autoeval/scripts/Compare-Metric.ps1 -Baseline 215 -Candidate 212 -Direction Higher -Tolerance 0
+```
+
+三条依次得到 `Passed = False`、`True`、`False`。这个案例展示了仓库的具体用途。先用配对记录纠正评分噪声，再用固定输入探针选择调整点，最后把「出现达线结果」与「多轮稳定达线」按同一规则验明。以上结论覆盖 DeepSWE 任务通过率，部署的时延、吞吐和内存需要单独验收。[量化评测技能](https://github.com/llauren48/quantization-evaluation-skills/blob/main/skills/quantize-autoeval/SKILL.md)
+
 ## 四、Skill构建思路
 
 每个阶段都向下一阶段交付一件可检查的产物。已有协议和平台能力可直接复用，仅在存在适配缺口时进入相应的开发环节。
