@@ -4,7 +4,7 @@
 
 **作品名称**　从模型量化到测评，再用测评优化量化：大模型推理测评一体化 Skill 集合
 
-**报名简介**　面向大模型测试与测评人员、量化开发人员、推理开发人员，以及负责推理方案选型和交付的解决方案团队。团队从同一份原始权重生成量化候选，用 AutoEval 比较浮点模型与候选的逐题结果、峰值显存、推理时延和吞吐。候选未达标时，工程师从退化样本定位可疑层或算子，调整量化配置，生成下一版候选并复测。五个参评 Skill 分别负责测评设计、数据集接入、平台开发、部署验收和量化调优，让每轮配置调整都有可比较的依据。
+**报名简介**　面向大模型测试与测评人员、量化开发人员、推理开发人员，以及负责推理方案选型和交付的解决方案团队。团队从同一份原始权重生成量化候选，用 AutoEval 比较浮点模型与候选的逐题结果、峰值显存、推理时延和吞吐。候选未达标时，工程师从退化样本定位可疑层或算子，调整量化配置，生成下一版候选并复测。六个参评 Skill 分别负责测评设计、数据集接入、平台开发、部署验收、量化调优和量化误差诊断，让每轮配置调整都有可比较的依据。
 
 | 适用人群 | 典型使用场景 |
 | --- | --- |
@@ -15,15 +15,18 @@
 
 **关联 PDMC+ 流程**　按业务活动对应测试需求分析、测试设计与实现、集成验证、发布验收。正式流程条目待确认。
 
-**上架地址（研发 Skill 市场）**　以下五项均为参评 Skill。请在可访问研发 Skill 市场的环境中打开。
+**参评 Skill 与发布地址**　以下六项均为独立参评 Skill。请在可访问研发 Skill 市场的环境中打开发布链接。
 
-- [detailed-design](https://agent.huawei.com/ai/skills/detailed-design?publisherId=2130198000962162689&version=0.0.1)
-- [aisbench-dataset-onboarding](https://agent.huawei.com/ai/skills/aisbench-dataset-onboarding?publisherId=2130198000962162689&version=0.0.1)
-- [develop-autoeval](https://agent.huawei.com/ai/skills/develop-autoeval?publisherId=2130198000962162689&version=0.0.1)
-- [deploy-autoeval](https://agent.huawei.com/ai/skills/deploy-autoeval?publisherId=2130198000962162689&version=0.0.1)
-- [quantize-autoeval](https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2)
+| 参评 Skill | 研发 Skill 市场发布地址 |
+| --- | --- |
+| `detailed-design` | [市场入口](https://agent.huawei.com/ai/skills/detailed-design?publisherId=2130198000962162689&version=0.0.1) |
+| `aisbench-dataset-onboarding` | [市场入口](https://agent.huawei.com/ai/skills/aisbench-dataset-onboarding?publisherId=2130198000962162689&version=0.0.1) |
+| `develop-autoeval` | [市场入口](https://agent.huawei.com/ai/skills/develop-autoeval?publisherId=2130198000962162689&version=0.0.1) |
+| `deploy-autoeval` | [市场入口](https://agent.huawei.com/ai/skills/deploy-autoeval?publisherId=2130198000962162689&version=0.0.1) |
+| `quantize-autoeval` | [市场入口](https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2) |
+| `quantization-diagnostics` | |
 
-**配套指南**　[quantization-diagnostics](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
+**量化诊断使用指南**　[quantization-diagnostics](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
 
 **案例与演示**　第三节用三个案例说明怎样核准评分口径、在黄区自动部署 AutoEval，以及用配对测评结果调整量化配置。第四节给出整套工作流程和验收方法。
 
@@ -112,10 +115,11 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 | 适配任务与报告 | `develop-autoeval` | 固定提交的任务或报告改动、测试记录；已有能力满足时提供验证记录 | 平台采用同一协议，缺测、零分和重试在样本明细与汇总中遵循同一规则 |
 | 部署并验收 | `deploy-autoeval` | 运行版本、任务标识、样本明细及报告 | 从用户入口找到本次任务，核对运行版本，按任务标识回读同一批样本和报告 |
 | 量化调优与复测 | `quantize-autoeval` | 面向目标后端的首版量化配置、浮点基线与候选的配对报告、下一轮候选配置及复测记录 | 固定样本与负载，核对精度、峰值内存和时延；未达标时记录本轮改动，与父候选复测比较，再决定保留或回退 |
+| 量化误差诊断与实验设计 | `quantization-diagnostics` | 退化样本及可疑层、分层探针对照结果、待验证的原因和下一轮实验方案 | 核对浮点与量化候选的样本、算子路径及输入是否可比，再用单因素实验和任务级复测验证归因 |
 
 ### 一轮量化优化怎样回到下一轮测评
 
-五个参评 Skill 中，`quantize-autoeval` 负责生成量化方案、比对 AutoEval 报告并迭代候选。需要定位精度退化时，可参考配套的 `quantization-diagnostics` 指南，利用模型产物和探针结果选择下一轮实验。每次实验保留浮点基线和父候选，分别回答“距离原模型还有多远”和“这次调整是否有用”。
+`quantize-autoeval` 负责生成候选、比较 AutoEval 报告并判断是否达标。精度退化时，可独立调用 `quantization-diagnostics`，结合退化样本和分层探针区分权重、激活和算子误差，提出下一轮对照实验，再由 `quantize-autoeval` 复测候选。每次实验保留浮点基线和父候选，分别回答“距离原模型还有多远”和“这次调整是否有用”。
 
 | 步骤 | 本轮怎么做 | 交给下一步的依据 |
 | --- | --- | --- |
@@ -144,11 +148,11 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 | 管理项 | 做法 |
 | --- | --- |
 | 角色分工 | 需求方确认指标，数据集开发者交付样本和判分依据，平台研发核对任务与报告，环境维护者记录实际部署版本。各角色以同一组样本 ID 交接。 |
-| 自建评测集 | 触发题检查能否为增加文本基准、校验发布包或调整量化配置选择合适的 Skill。行为题覆盖协议变更、解析失败、分母偏差、版本不一致及候选未达标后的调优复测，另设贯穿五个环节的完整任务。 |
+| 自建评测集 | 触发题检查能否为增加文本基准、校验发布包或调整量化配置选择合适的 Skill。行为题覆盖协议变更、解析失败、分母偏差、版本不一致及候选未达标后的误差诊断与调优复测，另设贯穿六个环节的完整任务。 |
 | 质量与成本 | 每道行为题固定输入和期望产物，评分时检查可打开的文档、可执行的配置或实际运行记录。保存失败样例、人工介入次数、耗时和 Token 消耗。 |
 | 版本与回归 | 为每轮评测登记集合提交、数据版本、目标平台提交和运行环境。修改协议或代码后回归受影响的环节，再复跑贯穿任务。 |
 | 量化实验记录 | 每行对应一轮候选，登记浮点版本、父候选 ID、本轮唯一改动、基线与候选的运行标识、关键样本组得分、峰值内存、时延及保留或回退理由。 |
-| 赛事证据 | 下方源码快照收录全部五个参评 Skill。提交 CodeBench 安全扫描、触发和行为评测报告时，逐项登记对应的市场版本与实际被测提交。正式报告链接及整套作品的对照实测数据待补充。 |
+| 赛事证据 | 下方源码快照收录全部六个参评 Skill。提交 CodeBench 安全扫描、触发和行为评测报告时，逐项登记对应的市场版本与实际被测提交。正式报告链接及整套作品的对照实测数据待补充。 |
 
 ## 六、经验总结及建议
 
@@ -165,6 +169,6 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 | GitHub 资料 | 可以核对什么 |
 | --- | --- |
 | [量化诊断指南与合成探针示例](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics) | 首版量化配方、配对测评协议、权重与激活误差分解，以及从探针结果生成后续实验的方法。 |
-| [五个参评 Skill 的源码快照](https://github.com/llauren48/quantization-evaluation-skills/tree/e08f3d9ea9578684fe6a224d260391f9b3c6b1c9/skills) | 提交 `e08f3d9` 收录上架列表中的五个 Skill，可核对各自的流程、脚本和验收说明。 |
+| [六个参评 Skill 的源码快照](https://github.com/llauren48/quantization-evaluation-skills/tree/e08f3d9ea9578684fe6a224d260391f9b3c6b1c9/skills) | 提交 `e08f3d9` 收录上述六个参评 Skill，可核对各自的流程、脚本和验收说明。 |
 | [AISBench/benchmark · SimpleQA Verified 接入 PR #637](https://github.com/AISBench/benchmark/pull/637) | PR 正文记录两轮验证的版本、样本数和测试结果；“Files changed”展示数据加载、裁判配置、指标计算与单元测试。 |
 | [AISBench/autoeval-platform · AutoEval 平台仓库](https://github.com/AISBench/autoeval-platform) | 黄区自动部署案例所用平台的公开源码。可结合仓库部署目录理解发布物、服务与 Worker 的关系；本页案例图说明黄区部署流程。 |
