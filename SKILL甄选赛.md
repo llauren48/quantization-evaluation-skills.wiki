@@ -15,7 +15,7 @@
 
 **关联 PDMC+ 流程**　按业务活动对应测试需求分析、测试设计与实现、集成验证、发布验收。正式流程条目待确认。
 
-**上架地址（研发 Skill 市场）**　以下五项均为参评 Skill。量化调优技能 `quantize-autoeval` 的参评版本为 0.0.2，其余四项为 0.0.1。请在可访问研发 Skill 市场的环境中打开。
+**上架地址（研发 Skill 市场）**　以下五项均为参评 Skill。请在可访问研发 Skill 市场的环境中打开。
 
 - [detailed-design](https://agent.huawei.com/ai/skills/detailed-design?publisherId=2130198000962162689&version=0.0.1)
 - [aisbench-dataset-onboarding](https://agent.huawei.com/ai/skills/aisbench-dataset-onboarding?publisherId=2130198000962162689&version=0.0.1)
