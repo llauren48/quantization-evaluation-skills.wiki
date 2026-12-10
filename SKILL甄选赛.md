@@ -78,7 +78,7 @@ PR 记录了两轮验证。首轮用 deepseek-flash 分别执行回答和裁判�
 | Q1 首版 · W8A8 | 75.0%（150/200） | 88 ms | 128 token/s | 11.2 GiB | 精度下降 5 个百分点，超限 |
 | Q2 调优复测 · W8A8，第 0 层 MLP 下投影保留 BF16 | 79.0%（158/200） | 92 ms | 125 token/s | 11.3 GiB | 精度下降 1 个百分点，四项达标 |
 
-![Qwen2.5-7B-Instruct 模拟配对结果：浮点 80%，首版 75%，只恢复一处投影精度后为 79%。](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/images/quant-eval/qwen-quantization-simulation.png)
+![模拟数据，依次为 BF16、首版量化和调优复测。准确率为 80%、75%、79%，首 token 时延 P50 为 100、88、92 ms，吞吐为 100、128、125 token/s，单卡峰值显存为 18.0、11.2、11.3 GiB。](https://raw.githubusercontent.com/wiki/llauren48/quantization-evaluation-skills/images/quant-eval/qwen-quantization-simulation.png?v=4metrics)
 
 **从掉点到复测。** 首版 Q1 将参与量化的线性层配置为 W8A8，性能三项均达标，但逐题比较发现 10 条浮点答对的样本变成答错。为演示单因素调优，假设在独立调优样本上把第 0 层 MLP 的下投影列为可疑模块。Q2 只将这一个投影恢复为 BF16，其余量化配置、数据和负载沿用 Q1。复测记录中 8 条样本恢复，另 2 条仍与基线有差距。相比 Q1，准确率提高 **4 个百分点**，代价是首 token 时延增加 **4 ms**、吞吐减少 **3 token/s**、峰值显存增加 **0.1 GiB**。该模块的敏感性及这些收益仍需目标设备实测。
 
