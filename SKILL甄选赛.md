@@ -24,7 +24,7 @@
 | `develop-autoeval` | [市场入口](https://agent.huawei.com/ai/skills/develop-autoeval?publisherId=2130198000962162689&version=0.0.1) |
 | `deploy-autoeval` | [市场入口](https://agent.huawei.com/ai/skills/deploy-autoeval?publisherId=2130198000962162689&version=0.0.1) |
 | `quantize-autoeval` | [市场入口](https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2) |
-| `quantization-diagnostics` | |
+| `quantization-diagnostics` | [市场入口](https://agent.huawei.com/ai/skills/quantization-diagnostics?publisherId=2130611101142409218&version=0.0.2) |
 
 **量化诊断使用指南**　[quantization-diagnostics](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
 
