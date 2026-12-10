@@ -15,18 +15,9 @@
 
 **关联 PDMC+ 流程**　按业务活动对应测试需求分析、测试设计与实现、集成验证、发布验收。正式流程条目待确认。
 
-**参评 Skill 与发布地址**　以下六项均为独立参评 Skill。请在可访问研发 Skill 市场的环境中打开发布链接。
+**Skill 统一入口**　[autoeval-guide 2.1.2（研发 Skill 市场）](https://agent.huawei.com/ai/skills/autoeval-guide?version=2.1.2)
 
-https://agent.huawei.com/ai/skills/autoeval-guide?version=2.1.2
-
-| 参评 Skill | 研发 Skill 市场发布地址 |
-| --- | --- |
-| `detailed-design` | [市场入口](https://agent.huawei.com/ai/skills/detailed-design?publisherId=2130198000962162689&version=0.0.1) |
-| `aisbench-dataset-onboarding` | [市场入口](https://agent.huawei.com/ai/skills/aisbench-dataset-onboarding?publisherId=2130198000962162689&version=0.0.1) |
-| `develop-autoeval` | [市场入口](https://agent.huawei.com/ai/skills/develop-autoeval?publisherId=2130198000962162689&version=0.0.1) |
-| `deploy-autoeval` | [市场入口](https://agent.huawei.com/ai/skills/deploy-autoeval?publisherId=2130198000962162689&version=0.0.1) |
-| `quantize-autoeval` | [市场入口](https://agent.huawei.com/ai/skills/quantize-autoeval?version=0.0.2) |
-| `quantization-diagnostics` | [市场入口](https://agent.huawei.com/ai/skills/quantization-diagnostics?publisherId=2130611101142409218&version=0.0.2) |
+**六个独立参评 Skill**　`detailed-design`、`aisbench-dataset-onboarding`、`develop-autoeval`、`deploy-autoeval`、`quantize-autoeval`、`quantization-diagnostics`。
 
 **量化诊断使用指南**　[quantization-diagnostics](https://github.com/llauren48/quantization-evaluation-skills/wiki/quantization%E2%80%90diagnostics)
 
